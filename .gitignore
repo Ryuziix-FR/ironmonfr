@@ -1,0 +1,6 @@
+# Dossier de travail local (captures, données PokeAPI, aperçus) — inutile en ligne
+tools/
+# Réglages locaux de Claude (aperçu du site) : ne pas publier
+.claude/
+# Notes de travail locales (contiennent le chemin du PC) : ne pas publier
+MISE-EN-LIGNE.md
