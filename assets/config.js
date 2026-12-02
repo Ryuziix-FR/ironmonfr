@@ -10,6 +10,6 @@ window.SITE_CONFIG = {
   supabaseUrl: "https://VOTRE-PROJET.supabase.co",
   supabaseAnonKey: "VOTRE_CLE_ANON_PUBLIQUE",
 
-  // Lien d'invitation du Discord (à remplacer par le vrai lien discord.gg/...)
-  discordInvite: "https://discord.gg/VOTRE-LIEN",
+  // Lien d'invitation permanent du Discord « IronmonFR Officiel »
+  discordInvite: "https://discord.gg/btXzS3J8hM",
 };
