@@ -1,0 +1,39 @@
+# ─────────────────────────────────────────────────────────────
+#  Garde la base Supabase du panthéon active.
+#
+#  Le plan gratuit de Supabase met un projet en pause après
+#  7 jours sans activité. Cette tâche interroge l'API trois fois
+#  par semaine (lundi, mercredi et vendredi) pour l'éviter.
+#
+#  GitHub met en pause les tâches planifiées d'un dépôt public
+#  après 60 jours sans commit, et prévient par e-mail.
+#  Pour la relancer : onglet Actions → « Garder Supabase actif »
+#  → « Enable workflow ».
+#
+#  La clé ci-dessous est la clé PUBLIQUE du site, la même que
+#  dans assets/config.js. Ne jamais mettre ici une clé secrète.
+# ─────────────────────────────────────────────────────────────
+name: Garder Supabase actif
+
+on:
+  schedule:
+    - cron: "17 6 * * 1,3,5" # lundi, mercredi et vendredi à 6 h 17 (UTC)
+  workflow_dispatch: # bouton « Run workflow » pour la lancer à la main
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Interroger l'API Supabase
+        env:
+          SUPABASE_URL: https://fusagkqknhjaatquqzyw.supabase.co
+          SUPABASE_KEY: sb_publishable_DxIsuEZ19J3w7y589HW0DQ_jxBMbZ2P
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 30 \
+            --output /dev/null --write-out "Supabase a répondu : HTTP %{http_code}\n" \
+            --header "apikey: $SUPABASE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/victories?select=id&limit=1"
