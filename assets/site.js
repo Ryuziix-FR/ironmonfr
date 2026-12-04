@@ -1,5 +1,5 @@
 /* ============================================================
-   IronmonFR — logique du site (panthéon, soumission, modération)
+   IronmonFR — logique du site (règles, panthéon, soumission, modération)
    ============================================================ */
 
 (function () {
@@ -93,6 +93,17 @@
   const versionSlug = (version) => VERSION_SLUGS[version] || "autre";
   const versionClass = (version) => "v-" + versionSlug(version);
 
+  /* ---------- Modes (niveaux de difficulté) ---------- */
+
+  const MODES = { standard: "Standard", ultimate: "Ultimate", kaizo: "Kaizo" };
+  const isMode = (value) => Object.prototype.hasOwnProperty.call(MODES, value);
+  // Mode absent ou inconnu (fiches envoyées avant l'ajout du mode) : Kaizo.
+  const modeSlug = (value) => {
+    const key = String(value == null ? "" : value).trim().toLowerCase();
+    return isMode(key) ? key : "kaizo";
+  };
+  const modeLabel = (value) => MODES[modeSlug(value)];
+
   const STATUS_LABELS = { pending: "En attente", approved: "Publiée", rejected: "Refusée" };
 
   const getClient = () => {
@@ -110,6 +121,7 @@
     const hasLevel = Number.isFinite(level) && level > 0 && level <= 100;
     const id = pokemonId(species);
     const sprite = id ? spriteUrl(id) : BALL;
+    const mode = modeSlug(win.mode);
 
     const chips = [mon.nature, mon.ability, mon.item]
       .filter(Boolean)
@@ -152,10 +164,10 @@
     const actions = options.admin ? adminActionsHtml(win) : "";
 
     return (
-      `<article class="win-card" data-version="${esc(versionSlug(win.version))}" data-id="${esc(win.id)}">` +
+      `<article class="win-card" data-version="${esc(versionSlug(win.version))}" data-mode="${esc(mode)}" data-id="${esc(win.id)}">` +
       '<header class="win-head">' +
       '<div class="win-head-left">' +
-      `<span class="version-badge ${versionClass(win.version)}">${esc(win.version)}</span>` +
+      `<span class="version-badge ${versionClass(win.version)}">${esc(win.version)} · ${esc(MODES[mode])}</span>` +
       statusBadge +
       "</div>" +
       `<span class="win-date">${esc(formatDate(win.won_on))}</span>` +
@@ -204,6 +216,61 @@
     });
   }
 
+  /* ---------- Règles : onglets des modes (accueil) ---------- */
+
+  // Sans JavaScript, les trois règlements restent affichés l'un sous l'autre,
+  // chacun avec son titre. Le script les transforme en onglets.
+  function initRulesTabs() {
+    const tablist = document.getElementById("rules-tabs");
+    if (!tablist) return;
+
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+    if (!tabs.length || panels.includes(null)) return;
+
+    panels.forEach((panel, index) => {
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", tabs[index].id);
+      panel.tabIndex = 0;
+      panel.querySelectorAll(".rules-panel-title").forEach((title) => { title.hidden = true; });
+    });
+
+    const select = (index, moveFocus) => {
+      tabs.forEach((tab, i) => {
+        const selected = i === index;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.classList.toggle("active", selected);
+        panels[i].hidden = !selected;
+      });
+      if (moveFocus) tabs[index].focus();
+    };
+
+    tablist.addEventListener("click", (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab) select(tabs.indexOf(tab), false);
+    });
+
+    // Clavier : flèches gauche/droite (en boucle), Début et Fin.
+    tablist.addEventListener("keydown", (event) => {
+      const current = tabs.indexOf(event.target);
+      if (current === -1) return;
+      const last = tabs.length - 1;
+      let next;
+      if (event.key === "ArrowRight") next = current === last ? 0 : current + 1;
+      else if (event.key === "ArrowLeft") next = current === 0 ? last : current - 1;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = last;
+      else return;
+      event.preventDefault();
+      select(next, true);
+    });
+
+    const initial = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    select(Math.max(initial, 0), false);
+    tablist.hidden = false;
+  }
+
   /* ---------- Panthéon ---------- */
 
   const DEMO_WINS = [
@@ -211,6 +278,7 @@
       id: "demo-1",
       pseudo: "DresseurExemple",
       version: "HGSS",
+      mode: "ultimate",
       won_on: "2026-11-18",
       attempts: 12,
       playtime: "64 h",
@@ -230,6 +298,7 @@
       id: "demo-2",
       pseudo: "ChampionDemo",
       version: "Platine",
+      mode: "kaizo",
       won_on: "2026-11-02",
       attempts: 31,
       playtime: "110 h",
@@ -238,7 +307,7 @@
         level: 74,
         nature: "Jovial",
         ability: "Intimidation",
-        item: "Mouch. Choix",
+        item: "Baie Sitrus",
         moves: ["Éclair", "Mâchouille", "Écras'Face", "Crocs Éclair"],
         ivs: "IVs 27/31/24/18/26/31",
       },
@@ -247,8 +316,9 @@
     },
     {
       id: "demo-3",
-      pseudo: "KaizoTest",
+      pseudo: "TestDemo",
       version: "Émeraude",
+      mode: "standard",
       won_on: "2026-10-21",
       attempts: 8,
       playtime: "38 h",
@@ -309,48 +379,72 @@
   }
 
   function renderFilters(wins) {
-    const filters = document.getElementById("pantheon-filters");
-    if (!filters) return;
+    const modeLabels = [["all", "Tous les modes", wins.length]];
+    Object.keys(MODES).forEach((mode) => {
+      const count = wins.filter((win) => modeSlug(win.mode) === mode).length;
+      modeLabels.push([mode, MODES[mode], count]);
+    });
+    renderFilterRow("pantheon-mode-filters", modeLabels);
 
-    const labels = [["all", "Toutes", wins.length]];
+    const labels = [["all", "Toutes les versions", wins.length]];
     VERSION_ORDER.forEach((version) => {
       const count = wins.filter((win) => win.version === version).length;
       if (count > 0) labels.push([versionSlug(version), version, count]);
     });
     const others = wins.filter((win) => !VERSION_ORDER.includes(win.version)).length;
     if (others > 0) labels.push(["autre", "Autres", others]);
+    renderFilterRow("pantheon-filters", labels);
+  }
+
+  function renderFilterRow(id, labels) {
+    const filters = document.getElementById(id);
+    if (!filters) return;
 
     filters.innerHTML = labels
       .map(([slug, label, count], index) =>
-        `<button type="button" class="filter${index === 0 ? " active" : ""}" data-filter="${slug}">` +
+        `<button type="button" class="filter${index === 0 ? " active" : ""}" data-filter="${slug}" aria-pressed="${index === 0}">` +
         `${esc(label)} · ${count}</button>`
       )
       .join("");
     filters.hidden = false;
   }
 
+  // Les deux rangées se combinent : une fiche s'affiche si elle correspond
+  // au mode choisi ET à la version choisie.
   function setupFilters() {
-    const filters = document.getElementById("pantheon-filters");
-    if (!filters) return;
+    const active = { mode: "all", version: "all" };
+    const rows = { mode: "pantheon-mode-filters", version: "pantheon-filters" };
 
-    filters.addEventListener("click", (event) => {
-      const button = event.target.closest(".filter");
-      if (!button) return;
-
-      filters.querySelectorAll(".filter").forEach((other) => {
-        other.classList.toggle("active", other === button);
-      });
-
-      const value = button.dataset.filter;
+    const applyFilters = () => {
       let visible = 0;
       document.querySelectorAll("#pantheon-grid .win-card").forEach((card) => {
-        const show = value === "all" || card.dataset.version === value;
+        const show =
+          (active.mode === "all" || card.dataset.mode === active.mode) &&
+          (active.version === "all" || card.dataset.version === active.version);
         card.hidden = !show;
         if (show) visible += 1;
       });
 
       const empty = document.getElementById("filter-empty");
       if (empty) empty.hidden = visible > 0;
+    };
+
+    Object.keys(rows).forEach((key) => {
+      const filters = document.getElementById(rows[key]);
+      if (!filters) return;
+
+      filters.addEventListener("click", (event) => {
+        const button = event.target.closest(".filter");
+        if (!button) return;
+
+        filters.querySelectorAll(".filter").forEach((other) => {
+          other.classList.toggle("active", other === button);
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+
+        active[key] = button.dataset.filter;
+        applyFilters();
+      });
     });
   }
 
@@ -394,6 +488,7 @@
     if (!form) return;
 
     const $ = (id) => document.getElementById(id);
+    const mode = $("mode");
     const version = $("version");
     const versionOther = $("version-other");
     const otherWrap = $("version-other-wrap");
@@ -482,6 +577,9 @@
       // Champ piège invisible : rempli = robot.
       if (form.website.value.trim() !== "") { showSuccess(); return; }
 
+      const modeValue = mode ? mode.value : "";
+      if (!isMode(modeValue)) { showError("Choisis un mode : Standard, Ultimate ou Kaizo."); return; }
+
       const sb = getClient();
       if (!sb) { showError("Le service est momentanément indisponible. Réessaie plus tard."); return; }
 
@@ -489,6 +587,7 @@
       const attemptsRaw = $("attempts").value.trim();
       const payload = {
         pseudo: $("pseudo").value.trim(),
+        mode: modeValue,
         version: versionValue,
         won_on: $("won_on").value,
         pokemon: {
@@ -679,6 +778,11 @@
       ["formatDate", formatDate("2026-11-18").includes("2026")],
       ["escapeHref ok", escapeHref("https://example.com") === "https://example.com"],
       ["escapeHref bloque javascript", escapeHref("javascript:alert(1)") === ""],
+      ["modeLabel", modeLabel("ultimate") === "Ultimate"],
+      ["modeSlug vide → kaizo", modeSlug(undefined) === "kaizo" && modeSlug("") === "kaizo"],
+      ["modeSlug inconnu → kaizo", modeSlug("xyz") === "kaizo" && modeSlug("constructor") === "kaizo"],
+      ["modeSlug majuscules", modeSlug(" Standard ") === "standard"],
+      ["isMode strict", isMode("kaizo") && !isMode("Kaizo") && !isMode("toString")],
     ];
     const failed = checks.filter(([, ok]) => !ok);
     console.table(checks.map(([name, ok]) => ({ test: name, ok })));
@@ -707,6 +811,7 @@
       }
     });
 
+    initRulesTabs();
     initPantheon();
     initSubmit();
     initAdmin();

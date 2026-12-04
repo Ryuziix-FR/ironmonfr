@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Soumettre une victoire — IronmonFR</title>
-  <meta name="description" content="Soumets ta victoire IronMon Kaizo et la fiche de ton Pokémon pour entrer dans le panthéon d’IronmonFR.">
+  <meta name="description" content="Soumets ta victoire IronMon (Standard, Ultimate ou Kaizo) et la fiche de ton Pokémon pour entrer dans le panthéon d’IronmonFR.">
   <meta property="og:title" content="Soumettre une victoire — IronmonFR">
   <meta property="og:description" content="Ton Pokémon a survécu jusqu’à la Ligue ? Remplis sa fiche et entre dans le panthéon.">
   <meta property="og:type" content="website">
@@ -75,6 +75,19 @@
                   <input id="pseudo" name="pseudo" type="text" required minlength="2" maxlength="40" placeholder="Ton pseudo sur le serveur" autocomplete="nickname">
                 </div>
                 <div class="field">
+                  <label for="won_on">Date de la victoire</label>
+                  <input id="won_on" name="won_on" type="date" required>
+                </div>
+                <div class="field">
+                  <label for="mode">Mode</label>
+                  <select id="mode" name="mode" required>
+                    <option value="" selected disabled>Choisis un mode…</option>
+                    <option value="standard">Standard</option>
+                    <option value="ultimate">Ultimate</option>
+                    <option value="kaizo">Kaizo</option>
+                  </select>
+                </div>
+                <div class="field">
                   <label for="version">Version du run</label>
                   <select id="version" name="version" required>
                     <option value="" selected disabled>Choisis une version…</option>
@@ -89,11 +102,7 @@
                 </div>
                 <div class="field full" id="version-other-wrap" hidden>
                   <label for="version-other">Nom de la version</label>
-                  <input id="version-other" name="version_other" type="text" maxlength="60" placeholder="Ex. Jaune Kaizo">
-                </div>
-                <div class="field">
-                  <label for="won_on">Date de la victoire</label>
-                  <input id="won_on" name="won_on" type="date" required>
+                  <input id="version-other" name="version_other" type="text" maxlength="60" placeholder="Ex. Jaune">
                 </div>
               </div>
             </fieldset>
@@ -221,7 +230,7 @@
             </svg>
             Ironmon<span class="fr">FR</span>
           </a>
-          <p class="footer-tagline">La communauté francophone du défi IronMon Kaizo. Présenter le défi, célébrer les runs, garder une trace des vainqueurs.</p>
+          <p class="footer-tagline">La communauté francophone du défi IronMon. Présenter le défi, célébrer les runs, garder une trace des vainqueurs.</p>
         </div>
         <nav class="footer-col" aria-label="Navigation du site">
           <h4>Navigation</h4>

@@ -1,6 +1,6 @@
-# IronmonFR — site du défi IronMon Kaizo
+# IronmonFR — site du défi IronMon
 
-Site vitrine de la communauté **IronmonFR Officiel** : présentation du défi IronMon Kaizo, panthéon des vainqueurs par version, et formulaire de soumission avec validation par un modérateur.
+Site vitrine de la communauté **IronmonFR Officiel** : présentation du défi IronMon et de ses trois niveaux de difficulté (Standard, Ultimate, Kaizo), panthéon des vainqueurs par mode et par version, et formulaire de soumission avec validation par un modérateur.
 
 - **Site** : pages HTML/CSS/JS statiques (aucun serveur à maintenir).
 - **Données** : Supabase (base Postgres + authentification de l’admin).
@@ -12,8 +12,8 @@ Site vitrine de la communauté **IronmonFR Officiel** : présentation du défi I
 
 ```
 Site IronmonFR/
-├── index.html              Accueil : présentation du défi, règles, versions
-├── pantheon.html           Panthéon filtrable par version
+├── index.html              Accueil : présentation du défi, règles des 3 modes, versions
+├── pantheon.html           Panthéon filtrable par mode et par version
 ├── soumettre.html          Formulaire de soumission d’une victoire
 ├── admin.html              Espace modération (connexion + validation)
 ├── MISE-EN-LIGNE.md        Checklist de mise en ligne + passation à une autre session
@@ -59,6 +59,14 @@ supabaseAnonKey: "VOTRE_CLE_ANON_PUBLIQUE",
 ```
 
 ⚠️ La clé `anon public` est faite pour être publique : les règles RLS empêchent toute lecture des fiches non validées et toute modification. **Ne mets jamais la clé `service_role` dans le site.**
+
+### Colonne `mode` (Standard, Ultimate, Kaizo)
+
+Chaque fiche enregistre le mode du run dans la colonne `mode` : `standard`, `ultimate` ou `kaizo` (`kaizo` par défaut).
+
+- **Base neuve** : rien à faire, `schema.sql` crée déjà la colonne.
+- **Base créée avant l’ajout du mode** : dans **SQL Editor**, exécute la commande `alter table public.victories add column if not exists mode …` de `schema.sql` (ou tout le fichier, qui peut être rejoué). Les fiches déjà enregistrées passent en Kaizo.
+- ⚠️ Fais-le **avant** de mettre en ligne la version du site qui envoie le mode : sans la colonne, le formulaire de soumission échoue.
 
 ### Tester
 
@@ -134,7 +142,7 @@ Chaque modification future = commit + push dans GitHub Desktop, et le site se me
   python -I gen_pokemon_names.py tools/pokemon_species_names.csv assets/pokemon-fr.js
   ```
 - Les sprites sont chargés depuis PokeAPI (`raw.githubusercontent.com`) à partir du nom saisi. Les formes spéciales (Méga-Évolutions, formes régionales) affichent le sprite de base.
-- **Contenu à relire par l’équipe** : le texte des règles (section « Règlement » de l’accueil) reprend les grands principes IronMon Kaizo. Vérifiez-le et ajustez-le si votre règlement officiel diffère.
+- **Contenu à relire par l’équipe** : le texte des règles (section « Règlement » de l’accueil, un onglet par mode) résume les règles officielles Standard, Ultimate et Kaizo, telles que présentées sur [Poképédia](https://www.pokepedia.fr/IronMon_Challenge). Vérifiez-le et ajustez-le si votre règlement officiel diffère.
 
 ---
 
