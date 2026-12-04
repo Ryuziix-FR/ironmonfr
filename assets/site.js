@@ -326,7 +326,7 @@
         species: "Chapignon",
         level: 69,
         nature: "Rigide",
-        ability: "Poison Heal",
+        ability: "Soin Poison",
         item: "Orbe Toxique",
         moves: ["Spore", "Canon Graine", "Casse-Brique", "Pied Voltige"],
         ivs: "IVs 31/30/28/22/31/30",
